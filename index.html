@@ -8,19 +8,20 @@
   <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64" type="image/x-icon">
   <script>
     const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-    let themePreference;
+    const themeKey = 'profile-color-theme';
+    let themePreference = 'system';
 
     try {
-      themePreference = localStorage.getItem('profile-color-theme');
+      const saved = localStorage.getItem(themeKey);
+      if (saved === 'light' || saved === 'dark') themePreference = saved;
     } catch {
-      // The toggle also works when browser storage is unavailable.
+      // System mode also works when browser storage is unavailable.
     }
 
     function applyTheme() {
       const dark = themePreference === 'dark' ||
-        (themePreference !== 'light' && systemTheme.matches);
+        (themePreference === 'system' && systemTheme.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.getElementById('theme-toggle')?.setAttribute('aria-pressed', String(dark));
     }
 
     applyTheme();
@@ -28,30 +29,38 @@
   <style>
     :root {
       color-scheme: light;
-      --page-start: #e0eee9;
-      --page-end: #f6f8f7;
-      --card: #fff;
-      --text: #122823;
-      --secondary: #455b55;
-      --accent: #146052;
-      --line: #d9e6e1;
-      --chip: #edf5f1;
-      --action-hover: #dceee6;
-      --shadow: #183d3024;
+      --page: #edf2f8;
+      --page-glow: #dce8f4;
+      --card: #fbfdff;
+      --text: #152033;
+      --muted: #475a72;
+      --available-dot: #168447;
+      --line: #c8d5e3;
+      --accent: #096c62;
+      --chip: #e0f5f1;
+      --chip-line: #8ac5ba;
+      --control: #e8eff7;
+      --hover: #dbe8f3;
+      --switch: #eef3f9;
+      --shadow: #17365518;
     }
 
     :root[data-theme="dark"] {
       color-scheme: dark;
-      --page-start: #172f29;
-      --page-end: #0b1412;
-      --card: #15231f;
-      --text: #edf8f3;
-      --secondary: #b5c9c0;
-      --accent: #9be2c9;
-      --line: #354a42;
-      --chip: #213730;
-      --action-hover: #2c493e;
-      --shadow: #0006;
+      --page: #0e1423;
+      --page-glow: #182338;
+      --card: #172234;
+      --text: #f4f7fc;
+      --muted: #a8b7ca;
+      --available-dot: #4ade80;
+      --line: #34445b;
+      --accent: #65efdc;
+      --chip: #15383e;
+      --chip-line: #276168;
+      --control: #233145;
+      --hover: #30425a;
+      --switch: #101929;
+      --shadow: #05081060;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -62,159 +71,137 @@
       min-height: 100vh;
       min-height: 100svh;
       margin: 0;
-      padding: clamp(1rem, 5vw, 3rem);
-      background: radial-gradient(ellipse at 15% 8%, var(--page-start), transparent 65%), var(--page-end);
+      padding: clamp(.75rem, 3vw, 2rem);
+      background: radial-gradient(ellipse at top, var(--page-glow), var(--page) 65%);
       color: var(--text);
-      font: 1rem/1.65 system-ui, "Segoe UI", sans-serif;
+      font: .9375rem/1.55 system-ui, sans-serif;
     }
 
     .profile {
-      width: min(100%, 34rem);
-      overflow: hidden;
+      width: min(100%, 26.125rem);
+      min-width: 0;
+      padding: clamp(.875rem, 4vw, 1.125rem);
       border: 1px solid var(--line);
-      border-radius: 1.75rem;
+      border-radius: 1.375rem;
       background: var(--card);
-      box-shadow: 0 1.5rem 4rem -1rem var(--shadow);
+      box-shadow: 0 1rem 3rem var(--shadow);
     }
 
-    .cover {
+    .profile-toolbar {
       display: flex;
-      justify-content: flex-end;
-      align-items: flex-start;
-      min-height: clamp(8rem, 25vw, 10rem);
-      padding: clamp(1rem, 4vw, 1.5rem);
-      background:
-        repeating-radial-gradient(ellipse at 100% 145%, #fff2 0 1px, transparent 2px 20px),
-        linear-gradient(120deg, #123e35, #246e5e);
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
     }
 
-    .theme-toggle {
+    .availability {
       display: inline-flex;
       align-items: center;
-      gap: .6rem;
-      min-height: 2.75rem;
-      padding: .35rem .6rem .35rem .8rem;
-      border: 1px solid #96baa9;
-      border-radius: 999px;
-      background: #102e27;
-      color: #f1faf5;
-      font: inherit;
-      font-size: .875rem;
-      font-weight: 650;
-      cursor: pointer;
-      transition: background-color 160ms ease;
+      gap: .35rem;
+      min-width: 0;
+      margin: 0;
+      color: var(--muted);
+      font-size: .8125rem;
+      overflow-wrap: anywhere;
     }
 
-    .theme-toggle:hover { background: #234a3e; }
+    .availability::before {
+      flex: none;
+      width: .45rem;
+      height: .45rem;
+      border-radius: 50%;
+      background: var(--available-dot);
+      content: "";
+    }
 
-    :where(button, a):focus-visible {
+    .theme-control {
+      display: inline-flex;
+      flex-wrap: wrap;
+      min-width: 0;
+      margin: 0;
+      padding: .125rem;
+      border: 0;
+      border-radius: 999px;
+      background: var(--switch);
+    }
+
+    .visually-hidden, .theme-control input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .theme-control label { cursor: pointer; }
+
+    .theme-icon {
+      display: grid;
+      place-items: center;
+      min-width: 2rem;
+      min-height: 2rem;
+      padding: .15rem;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      color: var(--muted);
+      font: 1.1rem/1 system-ui, sans-serif;
+    }
+
+    .theme-control input:checked + .theme-icon {
+      border-color: var(--accent);
+      background: var(--chip);
+      color: var(--accent);
+    }
+
+    :where(button, a, input):focus-visible,
+    .theme-control input:focus-visible + .theme-icon {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
 
-    .theme-toggle:focus-visible { outline-color: #fff; }
-
-    .toggle-track {
-      display: inline-flex;
-      align-items: center;
-      flex: none;
-      width: 2rem;
-      height: 1.125rem;
-      padding: .125rem;
-      border: 1px solid #96baa9;
-      border-radius: 999px;
-    }
-
-    .toggle-track::before {
-      width: .75rem;
-      height: .75rem;
-      border-radius: 50%;
-      background: #f1faf5;
-      content: "";
-      transition: transform 160ms ease;
-    }
-
-    .theme-toggle[aria-pressed="true"] .toggle-track { background: #a4e4cd; }
-    .theme-toggle[aria-pressed="true"] .toggle-track::before {
-      transform: translateX(.875rem);
-      background: #123e35;
-    }
-
-    .content { padding: 0 clamp(1.25rem, 6vw, 2.5rem) clamp(1.5rem, 6vw, 2.5rem); }
+    .identity { margin-top: .875rem; text-align: center; }
 
     .monogram {
-      position: relative;
       display: grid;
       place-items: center;
-      width: 5.5rem;
-      height: 5.5rem;
-      margin: -2.75rem 0 1rem;
-      border: .3rem solid var(--card);
-      border-radius: 1.5rem;
-      background: linear-gradient(145deg, #205f50, #123e35);
-      color: #f1faf5;
-      font-size: 1.65rem;
-      font-weight: 750;
+      width: 6rem;
+      max-width: 100%;
+      aspect-ratio: 1;
+      margin: 0 auto .75rem;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: var(--chip);
+      color: var(--accent);
+      font-size: 1.625rem;
+      font-weight: 700;
     }
 
     h1 {
       margin: 0;
-      font-size: clamp(2.15rem, 7vw, 3.5rem);
-      font-weight: 750;
-      line-height: 1.1;
-      letter-spacing: -.045em;
-    }
-
-    .role { margin: .35rem 0 .85rem; color: var(--accent); font-weight: 650; }
-    .intro { max-width: 48ch; margin: 0; color: var(--secondary); }
-    .contact { margin-top: 1.5rem; }
-
-    .contact-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: .5rem;
-    }
-
-    .contact a, .copy-email {
-      display: inline-flex;
-      align-items: center;
-      max-width: 100%;
-      min-height: 2.75rem;
-      padding: .45rem .8rem;
-      border: 1px solid var(--line);
-      border-radius: .75rem;
-      color: var(--accent);
-      font: inherit;
-      font-size: .9rem;
-      font-weight: 650;
+      font-size: 1.625rem;
+      line-height: 1.2;
+      font-weight: 700;
       overflow-wrap: anywhere;
-      transition: background-color 160ms ease;
     }
 
-    .contact a { text-underline-offset: .2em; }
+    .role { margin: .65rem 0; color: var(--accent); font-size: 1.0625rem; }
+    .intro { margin: 0; color: var(--muted); }
 
-    .copy-email {
-      background: var(--chip);
-      cursor: pointer;
+    .skills, .contact {
+      margin-top: 1.375rem;
+      padding-top: 1.375rem;
+      border-top: 1px solid var(--line);
     }
 
-    .contact a:hover, .copy-email:hover { background: var(--action-hover); }
-
-    .copy-status {
-      min-height: 1.65em;
-      margin: .4rem 0 0;
-      color: var(--secondary);
-      font-size: .85rem;
+    h2 {
+      margin: 0 0 .75rem;
+      color: var(--muted);
+      font-size: .8125rem;
+      font-weight: 600;
+      text-transform: uppercase;
     }
-
-    .clipboard-buffer {
-      position: fixed;
-      inset: 0 auto auto 0;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .skills { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
-    h2 { margin: 0 0 .65rem; font-size: .875rem; }
 
     .skill-list {
       display: flex;
@@ -227,76 +214,208 @@
 
     .skill-list li {
       max-width: 100%;
-      padding: .3rem .8rem;
-      border: 1px solid var(--line);
+      padding: .525rem .65rem;
+      border: 1px solid var(--chip-line);
       border-radius: 999px;
       background: var(--chip);
       color: var(--accent);
-      font-size: .875rem;
-      font-weight: 600;
       overflow-wrap: anywhere;
     }
 
+    .contact-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .55rem;
+    }
+
+    .contact-actions :is(button, a) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      min-width: 0;
+      min-height: 3.5rem;
+      padding: .5rem;
+      border: 1px solid transparent;
+      border-radius: .875rem;
+      background: var(--control);
+      color: var(--text);
+      font: inherit;
+      font-size: .85rem;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+      transition: background-color 150ms ease;
+    }
+
+    .contact-actions :is(button, a):hover { background: var(--hover); }
+    .action-icon { flex: none; }
+
+    .social-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .35rem 1rem;
+      margin-top: .75rem;
+    }
+
+    .social-links[hidden] { display: none; }
+    .social-links a, .email-address { color: var(--muted); text-underline-offset: .2em; }
+
+    .email-address {
+      display: block;
+      margin: .75rem 0 0;
+      font-size: .8125rem;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .feedback { color: var(--muted); font-size: .85rem; }
+    .feedback > :not([hidden]):not(:empty) { margin-top: .5rem; }
+    .share-address input {
+      display: block;
+      width: 100%;
+      margin-top: .3rem;
+      padding: .4rem .65rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .clipboard-buffer {
+      position: fixed;
+      inset: 0 auto auto 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .theme-toggle, .toggle-track::before, .contact a, .copy-email { transition: none; }
+      .contact-actions :is(button, a) { transition: none; }
     }
 
     @media (forced-colors: active) {
-      .toggle-track::before,
-      .theme-toggle[aria-pressed="true"] .toggle-track::before {
-        background: ButtonText;
-      }
+      .theme-control input:checked + .theme-icon { border-color: Highlight; }
+      .contact-actions :is(button, a) { border-color: ButtonText; }
     }
   </style>
 </head>
 <body>
-  <main class="profile" aria-labelledby="profile-name">
-    <div class="cover">
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
-        Dark mode <span class="toggle-track" aria-hidden="true"></span>
-      </button>
+  <main class="profile" aria-labelledby="profile-name"
+        data-github-url="" data-linkedin-url="" data-public-url="">
+    <div class="profile-toolbar">
+      <p class="availability">Available</p>
+      <fieldset class="theme-control" id="theme-control">
+        <legend class="visually-hidden">Color theme</legend>
+        <label title="Light">
+          <input type="radio" name="theme" value="light" aria-label="Light">
+          <span class="theme-icon" aria-hidden="true">&#9728;</span>
+        </label>
+        <label title="Dark">
+          <input type="radio" name="theme" value="dark" aria-label="Dark">
+          <span class="theme-icon" aria-hidden="true">&#9789;</span>
+        </label>
+        <label title="System">
+          <input type="radio" name="theme" value="system" aria-label="System" checked>
+          <span class="theme-icon" aria-hidden="true">&#128421;&#65038;</span>
+        </label>
+      </fieldset>
     </div>
-    <div class="content">
+    <header class="identity">
       <div class="monogram" aria-hidden="true">JC</div>
-      <h1 id="profile-name">John Cena</h1>
-      <p class="role">Software Engineer</p>
+      <h1 id="profile-name"><span id="given-name">John</span> <span id="family-name">Cena</span></h1>
+      <p class="role" id="profile-role">Software Engineer</p>
       <p class="intro">I’m a software engineer interested in solving practical problems through code.</p>
-      <section class="skills" aria-labelledby="skills-heading">
-        <h2 id="skills-heading">Technical skills</h2>
-        <ul class="skill-list" role="list">
-          <li>JavaScript</li>
-          <li>Python</li>
-          <li>SQL</li>
-        </ul>
-      </section>
-      <div class="contact">
-        <div class="contact-actions">
-          <a id="email-address" href="mailto:john.cena@gmail.com">john.cena@gmail.com</a>
-          <button class="copy-email" id="copy-email" type="button">Copy Email</button>
+    </header>
+    <section class="skills" aria-labelledby="skills-heading">
+      <h2 id="skills-heading">Technical skills</h2>
+      <ul class="skill-list" role="list">
+        <li>JavaScript</li>
+        <li>Python</li>
+        <li>SQL</li>
+      </ul>
+    </section>
+    <div class="contact">
+      <div class="contact-actions">
+        <button id="copy-email" type="button"><span class="action-icon" aria-hidden="true">&#10697;</span><span>Copy Email</span></button>
+        <button id="share-profile" type="button"><span class="action-icon" aria-hidden="true">&#8599;</span><span>Share Profile</span></button>
+        <button id="save-contact" type="button"><span class="action-icon" aria-hidden="true">&#10515;</span><span>Save Contact</span></button>
+        <a href="mailto:john.cena@gmail.com"><span class="action-icon" aria-hidden="true">&#9993;</span><span>Send Email</span></a>
+      </div>
+      <nav class="social-links" id="social-links" aria-label="Social profiles" hidden></nav>
+      <a class="email-address" id="email-address" href="mailto:john.cena@gmail.com">john.cena@gmail.com</a>
+      <div class="feedback">
+        <div id="action-status" role="status"></div>
+        <div id="action-error" role="alert"></div>
+        <div id="share-address" class="share-address" hidden>
+          <label for="share-url">Profile link</label>
+          <input id="share-url" type="url" readonly>
         </div>
-        <p class="copy-status" id="copy-status" role="status"></p>
       </div>
     </div>
   </main>
   <script>
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      themePreference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const profile = document.querySelector('.profile');
+    const profileName = document.getElementById('profile-name').textContent.trim();
+    const email = document.getElementById('email-address').textContent.trim();
+    const status = document.getElementById('action-status');
+    const error = document.getElementById('action-error');
+    const shareAddress = document.getElementById('share-address');
+    let noticeTimer;
+
+    function notify(message, failed = false) {
+      clearTimeout(noticeTimer);
+      status.textContent = '';
+      error.textContent = '';
+      if (failed) {
+        error.textContent = message;
+      } else {
+        status.textContent = message;
+        noticeTimer = setTimeout(() => { status.textContent = ''; }, 3000);
+      }
+    }
+
+    const themeControl = document.getElementById('theme-control');
+    themeControl.querySelector('input[value="' + themePreference + '"]').checked = true;
+    themeControl.addEventListener('change', (event) => {
+      themePreference = event.target.value;
       applyTheme();
       try {
-        localStorage.setItem('profile-color-theme', themePreference);
+        localStorage.setItem(themeKey, themePreference);
       } catch {
-        // The current theme remains active for this page visit.
+        notify('Theme changed for this visit. Your browser could not save it.', true);
       }
     });
+    if (systemTheme.addEventListener) systemTheme.addEventListener('change', applyTheme);
+    else systemTheme.addListener?.(applyTheme);
 
-    systemTheme.addEventListener('change', applyTheme);
-    applyTheme();
+    function webUrl(value) {
+      try {
+        const url = new URL(value);
+        if ((url.protocol === 'https:' || url.protocol === 'http:') &&
+            !url.username && !url.password) return url;
+      } catch {
+        // Ignore missing or malformed URLs.
+      }
+      return null;
+    }
 
-    const emailAddress = document.getElementById('email-address');
-    const copyButton = document.getElementById('copy-email');
-    const copyStatus = document.getElementById('copy-status');
-    let copyNoticeTimer;
-    let copyingEmail = false;
+    const socialLinks = document.getElementById('social-links');
+    for (const [label, value, domain, path] of [
+      ['GitHub', profile.dataset.githubUrl, 'github.com', /^\/[a-z\d-]+\/?$/i],
+      ['LinkedIn', profile.dataset.linkedinUrl, 'linkedin.com', /^\/in\/[^/]+\/?$/i]
+    ]) {
+      const url = webUrl(value);
+      if (url?.protocol !== 'https:' || url.port ||
+          ![domain, 'www.' + domain].includes(url.hostname) || !path.test(url.pathname)) continue;
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.textContent = label;
+      socialLinks.append(link);
+      socialLinks.hidden = false;
+    }
 
     async function copyText(text) {
       try {
@@ -325,21 +444,86 @@
       }
     }
 
-    copyButton.addEventListener('click', async () => {
-      if (copyingEmail) return;
-      copyingEmail = true;
-      clearTimeout(copyNoticeTimer);
-      copyStatus.textContent = '';
-
-      const email = emailAddress.textContent.trim();
+    document.getElementById('copy-email').addEventListener('click', async () => {
       const copied = await copyText(email);
-      copyingEmail = false;
-      copyStatus.textContent = copied
-        ? 'Email address copied.'
-        : 'Copy unavailable. Select the email address and copy it manually.';
+      notify(copied ? 'Email address copied.'
+        : 'Copy unavailable. Select the email address and copy it manually.', !copied);
+    });
 
-      if (copied) {
-        copyNoticeTimer = setTimeout(() => { copyStatus.textContent = ''; }, 3000);
+    let sharing = false;
+    document.getElementById('share-profile').addEventListener('click', async () => {
+      if (sharing) return;
+      shareAddress.hidden = true;
+      const url = webUrl(profile.dataset.publicUrl) ?? webUrl(location.href);
+      if (!url) {
+        notify('Open the profile from a web server to share its link.', true);
+        return;
+      }
+
+      url.search = '';
+      url.hash = '';
+      sharing = true;
+      try {
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title: profileName, url: url.href });
+            notify('Profile sent to your sharing app.');
+            return;
+          } catch (shareError) {
+            if (shareError?.name === 'AbortError') {
+              notify('Sharing canceled.');
+              return;
+            }
+          }
+        }
+
+        if (await copyText(url.href)) {
+          notify('Profile link copied.');
+        } else {
+          document.getElementById('share-url').value = url.href;
+          shareAddress.hidden = false;
+          notify('Could not copy the profile link. Copy it manually from the Profile link field.', true);
+        }
+      } finally {
+        sharing = false;
+      }
+    });
+
+    function vCardField(value) {
+      return value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/;/g, '\\;').replace(/,/g, '\\,');
+    }
+
+    document.getElementById('save-contact').addEventListener('click', () => {
+      const link = document.createElement('a');
+      let objectUrl;
+      try {
+        if (!('download' in link)) throw new Error('Download not supported');
+        const given = vCardField(document.getElementById('given-name').textContent.trim());
+        const family = vCardField(document.getElementById('family-name').textContent.trim());
+        const role = vCardField(document.getElementById('profile-role').textContent.trim());
+        const card = [
+          'BEGIN:VCARD',
+          'VERSION:3.0',
+          'FN:' + vCardField(profileName),
+          'N:' + family + ';' + given + ';;;',
+          'TITLE:' + role,
+          'EMAIL;TYPE=INTERNET:' + vCardField(email),
+          'END:VCARD',
+          ''
+        ].join('\r\n');
+        objectUrl = URL.createObjectURL(new Blob([card], { type: 'text/vcard;charset=utf-8' }));
+        link.href = objectUrl;
+        link.download = 'profile-contact.vcf';
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+        notify('Contact download requested.');
+      } catch {
+        notify('Could not download the contact. You can copy the email address instead.', true);
+      } finally {
+        link.remove();
+        if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
       }
     });
   </script>
